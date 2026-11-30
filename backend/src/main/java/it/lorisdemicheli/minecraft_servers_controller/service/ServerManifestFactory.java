@@ -32,7 +32,9 @@ import io.kubernetes.client.openapi.models.V1Volume;
 import io.kubernetes.client.openapi.models.V1VolumeMount;
 import it.lorisdemicheli.minecraft_servers_controller.config.MinecraftServerLabel;
 import it.lorisdemicheli.minecraft_servers_controller.config.MinecraftServerOptions;
+import it.lorisdemicheli.minecraft_servers_controller.domain.JavaRuntime;
 import it.lorisdemicheli.minecraft_servers_controller.domain.ServerConfig;
+import it.lorisdemicheli.minecraft_servers_controller.domain.SmartServerTypeDto;
 import it.lorisdemicheli.minecraft_servers_controller.domain.ServerInstanceDto;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
@@ -82,7 +84,7 @@ public class ServerManifestFactory {
 
     V1Container container = new V1Container() //
         .name(CONTAINER_NAME) //
-        .image(options.getServerImage()) //
+        .image(serverImage(dto)) //
         .addPortsItem(new V1ContainerPort().name("minecraft").containerPort(MINECRAFT_PORT)) //
         .env(envs(dto)) //
         .resources(resources(dto)) //
@@ -133,6 +135,7 @@ public class ServerManifestFactory {
     V1Container container = pod.getContainers().stream()
         .filter(c -> CONTAINER_NAME.equals(c.getName())).findFirst()
         .orElse(pod.getContainers().get(0));
+    container.setImage(serverImage(dto));
     container.setEnv(envs(dto));
     container.setResources(resources(dto));
     container.setSecurityContext(containerSecurity());
@@ -247,6 +250,14 @@ public class ServerManifestFactory {
   private static Map<String, String> selectorLabels(String name) {
     return Map.of(MinecraftServerLabel.LABEL_SERVER_NAME, name, //
         MinecraftServerLabel.LABEL_MANAGED_BY, MinecraftServerLabel.MANAGED_BY_VALUE);
+  }
+
+  /** The configured image with the Java tag that the server's Minecraft version needs. */
+  String serverImage(ServerInstanceDto dto) {
+    boolean modpack = dto.getType() == SmartServerTypeDto.CURSEFORGE
+        || dto.getType() == SmartServerTypeDto.MODRINTH;
+    String minecraft = modpack ? dto.getMinecraftVersion() : dto.getVersion();
+    return JavaRuntime.image(options.getServerImage(), minecraft, modpack);
   }
 
   private String toJson(ServerInstanceDto dto) {

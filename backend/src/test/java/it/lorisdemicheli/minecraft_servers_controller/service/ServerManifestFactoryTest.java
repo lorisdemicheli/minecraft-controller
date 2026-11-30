@@ -141,6 +141,11 @@ class ServerManifestFactoryTest {
     d.setCurseforgeExcludeMods("jei");
     d.setCurseforgeForceIncludeMods("  ");
     V1StatefulSet pinned = factory.statefulSet(d);
+    assertEquals("itzg/minecraft-server:java21", container(pinned).getImage()); // unknown version
+    d.setMinecraftVersion("1.20.1");
+    assertEquals("itzg/minecraft-server:java17", container(factory.statefulSet(d)).getImage());
+    factory.apply(pinned, d); // an existing server gets the right image on its next save
+    assertEquals("itzg/minecraft-server:java17", container(pinned).getImage());
     assertEquals("5123456", env(pinned, "CF_FILE_ID").getValue());
     assertEquals("all-the-mods-9", env(pinned, "CF_SLUG").getValue());
     assertTrue(container(pinned).getEnv().stream()

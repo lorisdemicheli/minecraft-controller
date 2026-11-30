@@ -38,6 +38,10 @@ export interface ServerInstanceDto {
      * Version id or number of the Modrinth modpack (MODRINTH_VERSION). Blank = latest.
      */
     modrinthVersion?: string;
+    /**
+     * Minecraft version of the modpack release, found by the server (it decides the Java image). Filled by the server; whatever is sent is ignored.
+     */
+    readonly minecraftVersion?: string;
     readonly state?: ServerInstanceDto.StateEnum;
 }
 export namespace ServerInstanceDto {

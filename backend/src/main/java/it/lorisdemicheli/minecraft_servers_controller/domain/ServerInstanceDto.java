@@ -31,6 +31,13 @@ public class ServerInstanceDto {
   /** Version id or number of the Modrinth modpack (MODRINTH_VERSION). Blank = latest. */
   private String modrinthVersion;
 
+  /**
+   * Minecraft version of the modpack release, found by the server (it decides the Java image).
+   * Filled by the server; whatever is sent is ignored.
+   */
+  @Schema(accessMode = Schema.AccessMode.READ_ONLY)
+  private String minecraftVersion;
+
   /** Filled by the server on reads; ignored on create/update. */
   @Schema(accessMode = Schema.AccessMode.READ_ONLY)
   private ServerState state;

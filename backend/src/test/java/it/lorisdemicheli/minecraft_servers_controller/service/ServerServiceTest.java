@@ -160,14 +160,16 @@ class ServerServiceTest {
         new it.lorisdemicheli.minecraft_servers_controller.integration.CurseForgeClient.ModpackFile(
             30L, "beta", "b.zip", "2025-03-01", java.util.List.of(), "BETA"),
         new it.lorisdemicheli.minecraft_servers_controller.integration.CurseForgeClient.ModpackFile(
-            20L, "rel", "r.zip", "2025-02-01", java.util.List.of(), "RELEASE")));
+            20L, "rel", "r.zip", "2025-02-01", java.util.List.of("NeoForge", "1.21.1"), "RELEASE")));
     when(lifecycle.create(any())).thenAnswer(i -> factory.statefulSet(i.getArgument(0)));
     ServerInstanceDto d = dto();
     d.setType(SmartServerTypeDto.CURSEFORGE);
     d.setVersion(null);
     d.setCurseforgePageUrl("https://www.curseforge.com/minecraft/modpacks/all-the-mods-9");
 
-    assertEquals("20", service.create(d).getCurseforgeFileId());
+    ServerInstanceDto pinned = service.create(d);
+    assertEquals("20", pinned.getCurseforgeFileId());
+    assertEquals("1.21.1", pinned.getMinecraftVersion()); // decides the Java image
 
     d.setCurseforgeFileId("5");
     assertEquals("5", service.create(d).getCurseforgeFileId());

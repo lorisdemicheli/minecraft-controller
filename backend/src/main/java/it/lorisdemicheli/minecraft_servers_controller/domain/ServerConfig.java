@@ -4,14 +4,14 @@ package it.lorisdemicheli.minecraft_servers_controller.domain;
 public record ServerConfig(SmartServerTypeDto type, int cpu, int memory, boolean eula,
     String version, String modrinthProjectId, String curseforgePageUrl, String curseforgeFileId,
     String curseforgeFilenameMatcher, String curseforgeExcludeMods,
-    String curseforgeForceIncludeMods, String modrinthVersion) {
+    String curseforgeForceIncludeMods, String modrinthVersion, String minecraftVersion) {
 
   public static ServerConfig from(ServerInstanceDto dto) {
     return new ServerConfig(dto.getType(), dto.getCpu(), dto.getMemory(), dto.isEula(),
         dto.getVersion(), dto.getModrinthProjectId(), dto.getCurseforgePageUrl(),
         dto.getCurseforgeFileId(), dto.getCurseforgeFilenameMatcher(),
         dto.getCurseforgeExcludeMods(), dto.getCurseforgeForceIncludeMods(),
-        dto.getModrinthVersion());
+        dto.getModrinthVersion(), dto.getMinecraftVersion());
   }
 
   public ServerInstanceDto toDto(String name) {
@@ -29,6 +29,7 @@ public record ServerConfig(SmartServerTypeDto type, int cpu, int memory, boolean
     dto.setCurseforgeExcludeMods(curseforgeExcludeMods);
     dto.setCurseforgeForceIncludeMods(curseforgeForceIncludeMods);
     dto.setModrinthVersion(modrinthVersion);
+    dto.setMinecraftVersion(minecraftVersion);
     return dto;
   }
 }
