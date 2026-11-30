@@ -120,7 +120,7 @@ export class CreateServerDialog {
   readonly advancedSummary = computed(() => {
     const dto = advancedToDto(this.type(), this.advanced());
     return [
-      dto.curseforgeFileId && `File ${dto.curseforgeFileId}`,
+      dto.curseforgeFileId && 'Versione del modpack scelta',
       dto.modrinthVersion && `Versione ${dto.modrinthVersion}`,
       dto.curseforgeFilenameMatcher && `Filtro «${dto.curseforgeFilenameMatcher}»`,
       dto.curseforgeExcludeMods && `Escluse: ${dto.curseforgeExcludeMods}`,
