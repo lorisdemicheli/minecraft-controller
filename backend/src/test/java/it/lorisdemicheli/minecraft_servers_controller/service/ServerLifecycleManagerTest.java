@@ -24,6 +24,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
@@ -45,6 +47,7 @@ import it.lorisdemicheli.minecraft_servers_controller.service.ServerLifecycleMan
 import it.lorisdemicheli.minecraft_servers_controller.storage.ServerStorage;
 import tools.jackson.databind.ObjectMapper;
 
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs SecureDirectoryStream (Linux/macOS)")
 class ServerLifecycleManagerTest {
 
   @TempDir

@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.codec.ServerSentEvent;
@@ -38,6 +40,7 @@ import reactor.core.Disposable;
 import reactor.test.scheduler.VirtualTimeScheduler;
 import tools.jackson.databind.ObjectMapper;
 
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs SecureDirectoryStream (Linux/macOS)")
 class ServerConsoleServiceTest {
 
   @TempDir

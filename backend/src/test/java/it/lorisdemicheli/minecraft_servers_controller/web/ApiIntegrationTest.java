@@ -11,6 +11,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +32,7 @@ import tools.jackson.databind.ObjectMapper;
     "it.lorisdemicheli.minecraft-servers.security.login-max-attempts=3",
     "it.lorisdemicheli.minecraft-servers.storage.data-dir=target/it-data",
     "management.server.port=0"})
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs SecureDirectoryStream (Linux/macOS)")
 class ApiIntegrationTest {
 
   @LocalServerPort
