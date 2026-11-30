@@ -3,6 +3,7 @@ export * from './file-entry';
 export * from './integration-status';
 export * from './login-request';
 export * from './modpack';
+export * from './modpack-file';
 export * from './player-dto';
 export * from './server-description-dto';
 export * from './server-instance-dto';

@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,5 +33,17 @@ public class IntegrationController {
   public ResponseEntity<List<CurseForgeClient.Modpack>> searchCurseForge(
       @RequestParam String query) {
     return ResponseEntity.ok(curseForge.searchModpacks(query));
+  }
+
+  /**
+   * Releases of a modpack (newest first), to pick the file id of a precise version.
+   *
+   * @param slug the last part of the modpack's CurseForge page address
+   */
+  @GetMapping(path = "/curseforge/modpacks/{slug}/files",
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<List<CurseForgeClient.ModpackFile>> listCurseForgeFiles(
+      @PathVariable String slug) {
+    return ResponseEntity.ok(curseForge.listFiles(slug));
   }
 }

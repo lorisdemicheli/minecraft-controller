@@ -308,6 +308,9 @@
         },
         "runAsNonRoot": {
           "type": "boolean"
+        },
+        "appArmorUnconfined": {
+          "type": "boolean"
         }
       }
     },

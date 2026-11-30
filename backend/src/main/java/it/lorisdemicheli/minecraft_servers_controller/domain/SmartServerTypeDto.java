@@ -43,6 +43,7 @@ public enum SmartServerTypeDto {
         MinecraftServerOptions serverOptions) {
       List<V1EnvVar> envs = new ArrayList<>();
       envs.add(new V1EnvVar().name("MODRINTH_PROJECT").value(instance.getModrinthProjectId()));
+      addIfSet(envs, "MODRINTH_VERSION", instance.getModrinthVersion());
       return envs;
     }
   }, //
@@ -61,11 +62,21 @@ public enum SmartServerTypeDto {
         envs.add(new V1EnvVar().name("CF_API_KEY").value(serverOptions.getCurseForgeApiKey()));
       }
       envs.add(new V1EnvVar().name("CF_PAGE_URL").value(instance.getCurseforgePageUrl()));
+      addIfSet(envs, "CF_FILE_ID", instance.getCurseforgeFileId());
+      addIfSet(envs, "CF_FILENAME_MATCHER", instance.getCurseforgeFilenameMatcher());
+      addIfSet(envs, "CF_EXCLUDE_MODS", instance.getCurseforgeExcludeMods());
+      addIfSet(envs, "CF_FORCE_INCLUDE_MODS", instance.getCurseforgeForceIncludeMods());
       return envs;
     }
   };
 
   private final String value;
+
+  private static void addIfSet(List<V1EnvVar> envs, String name, String value) {
+    if (value != null && !value.isBlank()) {
+      envs.add(new V1EnvVar().name(name).value(value.strip()));
+    }
+  }
 
   protected abstract List<V1EnvVar> specificEnv(ServerInstanceDto instance,
       MinecraftServerOptions serverOptions);

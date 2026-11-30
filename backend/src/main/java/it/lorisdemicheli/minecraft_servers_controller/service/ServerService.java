@@ -144,6 +144,8 @@ public class ServerService {
           throw new InvalidRequestException(
               "modrinthProjectId is required for MODRINTH servers (project id or slug)");
         }
+        requireMatching(dto.getModrinthVersion(), MODRINTH_VERSION, "modrinthVersion",
+            "a version id or number");
       }
       case CURSEFORGE -> {
         if (isBlank(dto.getCurseforgePageUrl())
@@ -151,6 +153,14 @@ public class ServerService {
           throw new InvalidRequestException("curseforgePageUrl is required for CURSEFORGE servers"
               + " (https://www.curseforge.com/minecraft/modpacks/...)");
         }
+        requireMatching(dto.getCurseforgeFileId(), CURSEFORGE_FILE_ID, "curseforgeFileId",
+            "a numeric CurseForge file id");
+        requireMatching(dto.getCurseforgeFilenameMatcher(), FILENAME_MATCHER,
+            "curseforgeFilenameMatcher", "letters, digits, spaces and . _ - + ( )");
+        requireMatching(dto.getCurseforgeExcludeMods(), MOD_LIST, "curseforgeExcludeMods",
+            "a comma separated list of mod slugs or ids");
+        requireMatching(dto.getCurseforgeForceIncludeMods(), MOD_LIST,
+            "curseforgeForceIncludeMods", "a comma separated list of mod slugs or ids");
         if (isBlank(options.getCurseForgeApiKey())) {
           throw new ConflictException("The CurseForge API key is not configured on the server");
         }
@@ -166,6 +176,19 @@ public class ServerService {
   private static final Pattern MODRINTH_PROJECT = Pattern.compile("[A-Za-z0-9_.-]{1,100}");
   private static final Pattern CURSEFORGE_URL =
       Pattern.compile("https://(www\\.)?curseforge\\.com/minecraft/modpacks/[A-Za-z0-9_-]+/?");
+
+  private static final Pattern MODRINTH_VERSION = Pattern.compile("[A-Za-z0-9_.+-]{1,100}");
+  private static final Pattern CURSEFORGE_FILE_ID = Pattern.compile("[0-9]{1,12}");
+  private static final Pattern FILENAME_MATCHER = Pattern.compile("[A-Za-z0-9_.+() -]{1,100}");
+  private static final Pattern MOD_LIST = Pattern.compile("[A-Za-z0-9_.,\\- ]{1,1000}");
+
+  /** Blank means "not set"; anything else must match, so no odd text reaches the pod's env. */
+  private static void requireMatching(String value, Pattern pattern, String field,
+      String expected) {
+    if (!isBlank(value) && !pattern.matcher(value.strip()).matches()) {
+      throw new InvalidRequestException(field + " must be " + expected);
+    }
+  }
 
   private static boolean isBlank(String s) {
     return s == null || s.isBlank();

@@ -11,7 +11,15 @@ import { ServerInstanceDto } from '../../../core/api-client/model/server-instanc
 import { formatCompact, formatCpu, formatMemory } from '../../../core/format';
 import { SKIP_ERROR_NOTIFICATION, errorMessage } from '../../../core/interceptors/error-interceptor';
 import { BackdropClose } from '../../../shared/backdrop-close';
-import { resourcesError, serverNameError, sourceError } from '../server-validation';
+import { ServerAdvanced } from '../../../shared/server-advanced';
+import {
+  NO_ADVANCED,
+  advancedError,
+  advancedToDto,
+  resourcesError,
+  serverNameError,
+  sourceError,
+} from '../server-validation';
 
 interface ModrinthHit {
   project_id: string;
@@ -46,9 +54,9 @@ const MODRINTH_SEARCH = 'https://api.modrinth.com/v2/search';
 @Component({
   selector: 'app-create-server-dialog',
   standalone: true,
-  imports: [FormsModule, MatIconModule, BackdropClose],
+  imports: [FormsModule, MatIconModule, BackdropClose, ServerAdvanced],
   templateUrl: './create-server-dialog.html',
-  styleUrl: './create-server-dialog.scss',
+  styleUrls: ['./create-server-dialog.scss', '../../../shared/slider.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
 })
@@ -90,6 +98,8 @@ export class CreateServerDialog {
   readonly curseforgeLoading = signal(false);
   readonly curseforgeSelected = signal<Modpack | null>(null);
   readonly curseforgeError = signal<string | null>(null);
+  /** Optional: exact modpack release, filters (CurseForge / Modrinth only). */
+  readonly advanced = signal(NO_ADVANCED);
 
   readonly creating = signal(false);
   /** Error of the last create request, shown next to the data that caused it (not as a toast). */
@@ -98,13 +108,25 @@ export class CreateServerDialog {
   readonly nameTouched = signal(false);
   readonly nameError = computed(() => serverNameError(this.name(), [...this.existingNames()]));
   readonly resourceError = computed(() => resourcesError(this.cpu(), this.memory()));
-  readonly stepThreeError = computed(() =>
-    sourceError(this.type(), {
-      version: this.version(),
-      modrinthProjectId: this.modrinthSelected()?.project_id,
-      curseforgePageUrl: this.curseforgeSelected()?.websiteUrl,
-    }),
+  readonly stepThreeError = computed(
+    () =>
+      sourceError(this.type(), {
+        version: this.version(),
+        modrinthProjectId: this.modrinthSelected()?.project_id,
+        curseforgePageUrl: this.curseforgeSelected()?.websiteUrl,
+      }) ?? advancedError(this.type(), this.advanced()),
   );
+  /** What the advanced options pin down, for the summary. */
+  readonly advancedSummary = computed(() => {
+    const dto = advancedToDto(this.type(), this.advanced());
+    return [
+      dto.curseforgeFileId && `File ${dto.curseforgeFileId}`,
+      dto.modrinthVersion && `Versione ${dto.modrinthVersion}`,
+      dto.curseforgeFilenameMatcher && `Filtro «${dto.curseforgeFilenameMatcher}»`,
+      dto.curseforgeExcludeMods && `Escluse: ${dto.curseforgeExcludeMods}`,
+      dto.curseforgeForceIncludeMods && `Incluse: ${dto.curseforgeForceIncludeMods}`,
+    ].filter((line): line is string => !!line);
+  });
   readonly typeOption = computed(() => this.types.find((t) => t.value === this.type()) ?? this.types[0]);
   readonly typeAvailable = computed(() => this.type() !== Types.Curseforge || this.curseforgeEnabled());
   readonly canProceedStep1 = computed(() => !this.nameError() && this.eula() && this.typeAvailable());
@@ -178,6 +200,7 @@ export class CreateServerDialog {
 
     const type = this.type();
     const dto: ServerInstanceDto = {
+      ...advancedToDto(type, this.advanced()),
       name: this.name().trim(),
       type,
       cpu: this.cpu(),

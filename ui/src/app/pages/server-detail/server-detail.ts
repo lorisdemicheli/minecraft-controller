@@ -28,6 +28,11 @@ import { LogFilter, countByFilter, matchesFilter, parseLines } from '../../core/
 import { Sse, SseState } from '../../core/sse/sse';
 import { CONSOLE_MAX_LINES } from '../../app.config';
 import { BackdropClose } from '../../shared/backdrop-close';
+import { SERVERService } from '../../core/api-client/api/server.service';
+import { ServerInstanceDto } from '../../core/api-client/model/server-instance-dto';
+import { Notifications } from '../../core/notifications/notifications';
+import { ServersStore } from '../../core/servers/servers-store';
+import { EditServerDialog } from './edit-server-dialog/edit-server-dialog';
 import { Sparkline } from '../../shared/sparkline';
 
 type Tab = 'overview' | 'console';
@@ -66,7 +71,7 @@ export const QUICK_COMMANDS = ['list', 'save-all', 'whitelist list', 'difficulty
 @Component({
   selector: 'app-server-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, MatIconModule, ScrollingModule, Sparkline, BackdropClose],
+  imports: [FormsModule, RouterLink, MatIconModule, ScrollingModule, Sparkline, BackdropClose, EditServerDialog],
   templateUrl: './server-detail.html',
   styleUrl: './server-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +82,9 @@ export class ServerDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private consoleService = inject(CONSOLEService);
   private fileService = inject(FILESYSTEMService);
+  private serverApi = inject(SERVERService);
+  private notifications = inject(Notifications);
+  private serversStore = inject(ServersStore);
   private sse = inject(Sse);
   private destroyRef = inject(DestroyRef);
   private browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -120,6 +128,9 @@ export class ServerDetail implements OnInit {
 
   readonly busy = signal(false);
   readonly confirmTerminate = signal(false);
+  /** The server's saved configuration, while the edit dialog is open. */
+  readonly editing = signal<ServerInstanceDto | null>(null);
+  readonly loadingConfig = signal(false);
 
   readonly state = computed<StateEnum | null>(() => this.serverInfo()?.state ?? null);
   readonly stateKey = computed(() => (this.state() ?? States.Stopped).toLowerCase());
@@ -392,6 +403,29 @@ export class ServerDetail implements OnInit {
       this.historyIndex = next;
       this.command.set(next === -1 ? '' : this.commandHistory[next]);
     }
+  }
+
+  // ─── Modifica ──────────────────────────────────────────────────
+
+  /** Loads the saved configuration (not the live info) and opens the edit dialog. */
+  edit() {
+    if (this.loadingConfig()) return;
+    this.loadingConfig.set(true);
+    this.serverApi
+      .getServer(this.serverName)
+      .pipe(
+        finalize(() => this.loadingConfig.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({ next: (config) => this.editing.set(config) });
+  }
+
+  onSaved() {
+    this.editing.set(null);
+    this.notifications.info(
+      this.isStopped() ? 'Modifiche salvate' : 'Modifiche salvate: il server si riavvia per applicarle',
+    );
+    this.serversStore.refresh();
   }
 
   // ─── Azioni ────────────────────────────────────────────────────

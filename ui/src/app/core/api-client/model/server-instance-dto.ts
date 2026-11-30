@@ -18,6 +18,26 @@ export interface ServerInstanceDto {
     version?: string;
     modrinthProjectId?: string;
     curseforgePageUrl?: string;
+    /**
+     * CurseForge file id of the modpack release to install (CF_FILE_ID). Blank = latest.
+     */
+    curseforgeFileId?: string;
+    /**
+     * Substring that the modpack file name must contain (CF_FILENAME_MATCHER).
+     */
+    curseforgeFilenameMatcher?: string;
+    /**
+     * Mods (slugs or ids, comma separated) not to install (CF_EXCLUDE_MODS).
+     */
+    curseforgeExcludeMods?: string;
+    /**
+     * Mods (slugs or ids, comma separated) to install even if excluded (CF_FORCE_INCLUDE_MODS).
+     */
+    curseforgeForceIncludeMods?: string;
+    /**
+     * Version id or number of the Modrinth modpack (MODRINTH_VERSION). Blank = latest.
+     */
+    modrinthVersion?: string;
     readonly state?: ServerInstanceDto.StateEnum;
 }
 export namespace ServerInstanceDto {

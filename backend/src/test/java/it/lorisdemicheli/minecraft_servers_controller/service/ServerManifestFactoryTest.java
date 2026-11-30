@@ -126,6 +126,58 @@ class ServerManifestFactoryTest {
   }
 
   @Test
+  void curseForgeAdvancedOptionsBecomeEnvOnlyWhenSet() {
+    options.setCurseForgeApiKey("key");
+    ServerInstanceDto d = dto();
+    d.setType(SmartServerTypeDto.CURSEFORGE);
+    d.setVersion(null);
+    d.setCurseforgePageUrl("https://www.curseforge.com/minecraft/modpacks/all-the-mods-9");
+
+    V1StatefulSet plain = factory.statefulSet(d);
+    assertTrue(container(plain).getEnv().stream().noneMatch(e -> e.getName().startsWith("CF_FILE")));
+
+    d.setCurseforgeFileId("5123456");
+    d.setCurseforgeFilenameMatcher("Server");
+    d.setCurseforgeExcludeMods("jei");
+    d.setCurseforgeForceIncludeMods("  ");
+    V1StatefulSet pinned = factory.statefulSet(d);
+    assertEquals("5123456", env(pinned, "CF_FILE_ID").getValue());
+    assertEquals("Server", env(pinned, "CF_FILENAME_MATCHER").getValue());
+    assertEquals("jei", env(pinned, "CF_EXCLUDE_MODS").getValue());
+    assertTrue(container(pinned).getEnv().stream()
+        .noneMatch(e -> "CF_FORCE_INCLUDE_MODS".equals(e.getName())));
+    assertEquals(ServerConfig.from(d), factory.readConfig(pinned).orElseThrow());
+  }
+
+  @Test
+  void oldAnnotationsWithoutAdvancedFieldsStillLoad() {
+    V1StatefulSet sts = factory.statefulSet(dto());
+    sts.getMetadata().putAnnotationsItem("it.lorisdemicheli/config",
+        "{\"type\":\"VANILLA\",\"cpu\":2000,\"memory\":4096,\"eula\":true,\"version\":\"1.21.4\"}");
+    ServerConfig config = factory.readConfig(sts).orElseThrow();
+    assertNull(config.curseforgeFileId());
+    assertEquals(dto().getVersion(), config.version());
+  }
+
+  @Test
+  void appArmorProfileIsUnconfinedOnlyWhenRequested() {
+    assertNull(container(factory.statefulSet(dto())).getSecurityContext().getAppArmorProfile());
+
+    options.getServerSecurity().setAppArmorUnconfined(true);
+    V1StatefulSet sts = factory.statefulSet(dto());
+    assertEquals("Unconfined",
+        container(sts).getSecurityContext().getAppArmorProfile().getType());
+
+    // existing servers pick it up when they are saved again
+    options.getServerSecurity().setAppArmorUnconfined(false);
+    V1StatefulSet old = factory.statefulSet(dto());
+    options.getServerSecurity().setAppArmorUnconfined(true);
+    factory.apply(old, dto());
+    assertEquals("Unconfined",
+        container(old).getSecurityContext().getAppArmorProfile().getType());
+  }
+
+  @Test
   void brokenAnnotationIsIgnored() {
     V1StatefulSet sts = factory.statefulSet(dto());
     sts.getMetadata().putAnnotationsItem("it.lorisdemicheli/config", "{not json");

@@ -1,0 +1,81 @@
+<div class="modal-backdrop" (appBackdropClose)="close()">
+  <div class="modal modal--wide" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="modal__head">
+      <div>
+        <span class="eyebrow">Modifica</span>
+        <h2 id="edit-title" class="mono">{{ server().name }}</h2>
+      </div>
+      <button class="btn btn--ghost btn--icon" type="button" aria-label="Chiudi" [disabled]="saving()" (click)="close()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="modal__body" style="display: flex; flex-direction: column; gap: 22px">
+      @switch (type()) {
+        @case (TypeEnum.Modrinth) {
+          <div class="field">
+            <label for="edit-modrinth">Modpack Modrinth</label>
+            <input id="edit-modrinth" class="input mono" placeholder="slug o ID del progetto" autocomplete="off" spellcheck="false"
+              [ngModel]="modrinthProjectId()" (ngModelChange)="modrinthProjectId.set($event)" />
+            <span class="field__hint">Per passare a un altro modpack; per una versione precisa usa le impostazioni avanzate.</span>
+          </div>
+        }
+        @case (TypeEnum.Curseforge) {
+          <div class="field">
+            <label for="edit-curseforge">Pagina del modpack su CurseForge</label>
+            <input id="edit-curseforge" class="input mono" placeholder="https://www.curseforge.com/minecraft/modpacks/…" autocomplete="off" spellcheck="false"
+              [ngModel]="curseforgePageUrl()" (ngModelChange)="curseforgePageUrl.set($event)" />
+            <span class="field__hint">Per aggiornare alla versione più recente basta salvare; per una precisa usa l'ID del file qui sotto.</span>
+          </div>
+        }
+        @default {
+          <div class="field">
+            <label for="edit-version">Versione di Minecraft</label>
+            <input id="edit-version" class="input mono" placeholder="1.21.4" autocomplete="off" spellcheck="false"
+              [ngModel]="version()" (ngModelChange)="version.set($event)" />
+          </div>
+        }
+      }
+      @if (sourceProblem(); as problem) { <span class="field__error">{{ problem }}</span> }
+
+      <app-server-advanced [type]="type()" [curseforgePageUrl]="curseforgePageUrl()" [(value)]="advanced" />
+
+      <div class="slider">
+        <div class="slider__head">
+          <label for="edit-cpu">CPU</label>
+          <output class="mono">{{ formatCpu(cpu()) }} <small class="faint">({{ cpu() }}m)</small></output>
+        </div>
+        <input id="edit-cpu" class="range" type="range" [min]="CPU.min" [max]="CPU.max" [step]="CPU.step"
+          [style.--fill]="fill(cpu(), CPU)" [ngModel]="cpu()" (ngModelChange)="cpu.set(+$event)" />
+      </div>
+
+      <div class="slider">
+        <div class="slider__head">
+          <label for="edit-mem">Memoria</label>
+          <output class="mono">{{ formatMemory(memory()) }}</output>
+        </div>
+        <input id="edit-mem" class="range" type="range" [min]="MEMORY.min" [max]="MEMORY.max" [step]="MEMORY.step"
+          [style.--fill]="fill(memory(), MEMORY)" [ngModel]="memory()" (ngModelChange)="memory.set(+$event)" />
+      </div>
+      @if (resourceError()) { <span class="field__error">{{ resourceError() }}</span> }
+
+      @if (running()) {
+        <div class="banner banner--warn" role="status">
+          <mat-icon>restart_alt</mat-icon>
+          <span class="grow">Il server è acceso: salvando verrà riavviato per applicare le modifiche.</span>
+        </div>
+      }
+      @if (saveError()) {
+        <div class="banner" role="alert"><mat-icon>error_outline</mat-icon><span class="grow">{{ saveError() }}</span></div>
+      }
+    </div>
+
+    <div class="modal__foot">
+      <button class="btn btn--ghost" type="button" [disabled]="saving()" (click)="close()">Annulla</button>
+      <span class="spacer"></span>
+      <button class="btn btn--primary" type="button" [disabled]="!canSave()" (click)="save()">
+        @if (saving()) { <span class="spinner"></span> Salvataggio… } @else { <mat-icon>save</mat-icon> Salva }
+      </button>
+    </div>
+  </div>
+</div>

@@ -294,6 +294,7 @@ Build locale dell'immagine: `docker build -t minecraft-console:dev ui/`.
 | `servers.resources.memoryRequestPercent` | `100` | Request memoria in % del limite |
 | `servers.resources.memoryOverheadPercent` / `memoryOverheadMinMb` | `15` / `256` | Memoria oltre l'heap |
 | `servers.runAsNonRoot` | `false` | Server senza root e senza capability |
+| `servers.appArmorUnconfined` | `false` | Profilo AppArmor `Unconfined` sui server (K8s 1.30+). Serve se `gosu` va al 100% CPU e il server non parte (Ubuntu 26.04, AppArmor in stacking). Dopo averlo attivato, salva di nuovo i server esistenti per applicarlo |
 | `frontend.enabled` | `true` | Console web (`false` = solo API) |
 | `frontend.image.repository` / `tag` / `pullPolicy` | `ghcr.io/lorisdemicheli/minecraft-console` / `main` / `Always` | Usa `sha-<commit>` per installazioni riproducibili |
 | `frontend.apiBaseUrl` | `""` | URL pubblico dell'API per il browser (vuoto = Ingress dell'API) |
