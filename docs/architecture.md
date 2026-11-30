@@ -226,7 +226,7 @@ Tutti i parametri applicativi sono in `MinecraftServerOptions` (prefisso `it.lor
 |---|---|---|
 | `namespace` | `minecraft-servers` | namespace dei server (= quello del PVC) |
 | `base-domain` | — | **obbligatorio** |
-| `server-image` | `itzg/minecraft-server` | |
+| `server-image` | `itzg/minecraft-server` | Senza tag, il controller sceglie `:java8/17/21/25` in base alla versione di Minecraft (modpack CurseForge: quella della release fissata; ignota: `java21`). Con un tag esplicito, quello vale per tutti |
 | `termination-grace-period-seconds` | `120` | |
 | `cors-allowed-origins` | `http://localhost:4200` | |
 | `curse-forge-api-key` | — | solo per CURSEFORGE |

@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import io.kubernetes.client.openapi.models.V1StatefulSet;
 import it.lorisdemicheli.minecraft_servers_controller.config.MinecraftServerOptions;
+import it.lorisdemicheli.minecraft_servers_controller.domain.JavaRuntime;
 import it.lorisdemicheli.minecraft_servers_controller.domain.ServerInstanceDto;
 import it.lorisdemicheli.minecraft_servers_controller.domain.SmartServerTypeDto;
 import it.lorisdemicheli.minecraft_servers_controller.integration.CurseForgeClient;
@@ -46,25 +47,50 @@ public class ServerService {
    * a newer one on its own: changing release is an explicit edit.
    */
   private void pinCurseForgeRelease(ServerInstanceDto dto, ServerInstanceDto current) {
-    if (dto.getType() != SmartServerTypeDto.CURSEFORGE || !isBlank(dto.getCurseforgeFileId())) {
+    if (dto.getType() != SmartServerTypeDto.CURSEFORGE) {
+      dto.setMinecraftVersion(null); // only meaningful for a pinned CurseForge release
       return;
     }
-    if (current != null && current.getType() == SmartServerTypeDto.CURSEFORGE
-        && !isBlank(current.getCurseforgeFileId())
-        && java.util.Objects.equals(current.getCurseforgePageUrl(), dto.getCurseforgePageUrl())) {
+    boolean samePack = current != null && current.getType() == SmartServerTypeDto.CURSEFORGE
+        && java.util.Objects.equals(current.getCurseforgePageUrl(), dto.getCurseforgePageUrl());
+    if (isBlank(dto.getCurseforgeFileId()) && samePack
+        && !isBlank(current.getCurseforgeFileId())) {
       dto.setCurseforgeFileId(current.getCurseforgeFileId());
+    }
+    boolean sameRelease = samePack
+        && java.util.Objects.equals(current.getCurseforgeFileId(), dto.getCurseforgeFileId());
+    if (sameRelease && !isBlank(current.getMinecraftVersion())) {
+      dto.setMinecraftVersion(current.getMinecraftVersion());
       return;
     }
-    List<CurseForgeClient.ModpackFile> files =
-        curseForge.listFiles(SmartServerTypeDto.slugOf(dto.getCurseforgePageUrl()));
-    CurseForgeClient.ModpackFile latest = files.stream()
-        .filter(f -> "RELEASE".equals(f.releaseType())).findFirst()
-        .or(() -> files.stream().findFirst())
-        .orElseThrow(() -> new ConflictException(
-            "No release found on CurseForge for " + dto.getCurseforgePageUrl()));
-    dto.setCurseforgeFileId(String.valueOf(latest.id()));
-    log.info("Pinned CurseForge release {} ({}) for server {}", latest.id(), latest.fileName(),
-        dto.getName());
+    List<CurseForgeClient.ModpackFile> files;
+    try {
+      files = curseForge.listFiles(SmartServerTypeDto.slugOf(dto.getCurseforgePageUrl()));
+    } catch (RuntimeException e) {
+      if (isBlank(dto.getCurseforgeFileId())) {
+        throw e; // nothing to pin without the list
+      }
+      log.warn("Cannot read the CurseForge releases of {}: {}", dto.getCurseforgePageUrl(),
+          e.getMessage());
+      dto.setMinecraftVersion(sameRelease ? current.getMinecraftVersion() : null);
+      return;
+    }
+    CurseForgeClient.ModpackFile release;
+    if (isBlank(dto.getCurseforgeFileId())) {
+      release = files.stream().filter(f -> "RELEASE".equals(f.releaseType())).findFirst()
+          .or(() -> files.stream().findFirst())
+          .orElseThrow(() -> new ConflictException(
+              "No release found on CurseForge for " + dto.getCurseforgePageUrl()));
+      dto.setCurseforgeFileId(String.valueOf(release.id()));
+      log.info("Pinned CurseForge release {} ({}) for server {}", release.id(),
+          release.fileName(), dto.getName());
+    } else {
+      String id = dto.getCurseforgeFileId().strip();
+      release = files.stream().filter(f -> id.equals(String.valueOf(f.id()))).findFirst()
+          .orElse(null);
+    }
+    dto.setMinecraftVersion(
+        release == null ? null : JavaRuntime.minecraftVersionOf(release.gameVersions()));
   }
 
   private ServerInstanceDto tryRead(String name) {

@@ -287,7 +287,7 @@ Build locale dell'immagine: `docker build -t minecraft-console:dev ui/`.
 | `controller.podAnnotations` / `podLabels` | `{}` | |
 | `controller.podSecurityContext` / `securityContext` | `{}` | Sovrascrivono i default restrittivi |
 | `controller.nodeSelector` / `tolerations` / `affinity` / `topologySpreadConstraints` / `priorityClassName` | vuoti | Scheduling |
-| `servers.image` | `itzg/minecraft-server` | Immagine dei server Minecraft |
+| `servers.image` | `itzg/minecraft-server` | Immagine dei server Minecraft. Senza tag il controller aggiunge quello della Java giusta per la versione di Minecraft (`java8`, `java17`, `java21`, `java25`; `java21` per i modpack di versione ignota). Con un tag esplicito (es. `itzg/minecraft-server:java21`) usa quello per tutti i server |
 | `servers.terminationGracePeriodSeconds` | `120` | Tempo per salvare il mondo allo stop |
 | `servers.resources.cpuRequestPercent` | `100` | Request CPU in % della CPU scelta |
 | `servers.resources.cpuLimitEnabled` | `true` | Limite CPU |
