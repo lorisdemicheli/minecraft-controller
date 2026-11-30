@@ -6,12 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import it.lorisdemicheli.minecraft_servers_controller.config.MinecraftServerOptions;
 import it.lorisdemicheli.minecraft_servers_controller.config.TestOptions;
 import it.lorisdemicheli.minecraft_servers_controller.storage.ServerStorage;
 
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs SecureDirectoryStream (Linux/macOS)")
 class TrashSweeperTest {
 
   @TempDir

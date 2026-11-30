@@ -92,6 +92,10 @@ class ServerServiceTest {
   @Test
   void advancedCurseForgeOptionsAreValidated() {
     options.setCurseForgeApiKey("key");
+    // a blank file id is pinned to the newest release
+    when(curseForge.listFiles("all-the-mods-9")).thenReturn(java.util.List.of(
+        new it.lorisdemicheli.minecraft_servers_controller.integration.CurseForgeClient.ModpackFile(
+            7L, "rel", "r.zip", "2025-02-01", java.util.List.of(), "RELEASE")));
     when(lifecycle.create(any())).thenAnswer(i -> factory.statefulSet(i.getArgument(0)));
     ServerInstanceDto d = dto();
     d.setType(SmartServerTypeDto.CURSEFORGE);

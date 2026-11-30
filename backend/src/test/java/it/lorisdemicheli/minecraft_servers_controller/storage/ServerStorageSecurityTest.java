@@ -23,6 +23,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import it.lorisdemicheli.minecraft_servers_controller.exception.ConflictException;
@@ -30,6 +32,7 @@ import it.lorisdemicheli.minecraft_servers_controller.exception.InvalidRequestEx
 import it.lorisdemicheli.minecraft_servers_controller.exception.ResourceNotFoundException;
 
 /** Confinement, symlinks, concurrency and large transfers of {@link ServerStorage}. */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "needs SecureDirectoryStream (Linux/macOS)")
 class ServerStorageSecurityTest {
 
   @TempDir
