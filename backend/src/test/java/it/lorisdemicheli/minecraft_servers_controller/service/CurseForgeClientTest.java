@@ -24,6 +24,7 @@ class CurseForgeClientTest {
 
   HttpServer server;
   AtomicReference<String> apiKey = new AtomicReference<>();
+  AtomicReference<String> posted = new AtomicReference<>();
   int status = 200;
   MinecraftServerOptions options = TestOptions.valid();
 
@@ -50,6 +51,50 @@ class CurseForgeClientTest {
           + "{\"id\":13,\"displayName\":\"Server Pack\",\"fileName\":\"server.zip\","
           + "\"fileDate\":\"2024-06-02T10:00:00Z\",\"releaseType\":1,\"isServerPack\":true,"
           + "\"gameVersions\":[]}]}").getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, body.length);
+      exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    server.createContext("/v1/mods/7/files/11/download-url", exchange -> {
+      byte[] body = ("{\"data\":\"http://127.0.0.1:" + server.getAddress().getPort()
+          + "/dl/pack.zip\"}").getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, body.length);
+      exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    server.createContext("/v1/mods/7/files/11", exchange -> {
+      byte[] body = "{\"data\":{\"id\":11}}".getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, body.length);
+      exchange.getResponseBody().write(body);
+      exchange.close();
+    });
+    server.createContext("/dl/pack.zip", exchange -> {
+      java.io.ByteArrayOutputStream zip = new java.io.ByteArrayOutputStream();
+      try (var out = new java.util.zip.ZipOutputStream(zip)) {
+        out.putNextEntry(new java.util.zip.ZipEntry("overrides/config/a.toml"));
+        out.write("x".getBytes(StandardCharsets.UTF_8));
+        out.putNextEntry(new java.util.zip.ZipEntry("manifest.json"));
+        out.write(("{\"files\":[{\"projectID\":100,\"fileID\":1},{\"projectID\":200,\"fileID\":2},"
+            + "{\"projectID\":100,\"fileID\":3}]}").getBytes(StandardCharsets.UTF_8));
+        out.closeEntry();
+      }
+      exchange.sendResponseHeaders(200, zip.size());
+      exchange.getResponseBody().write(zip.toByteArray());
+      exchange.close();
+    });
+    server.createContext("/v1/mods", exchange -> {
+      if (!"POST".equals(exchange.getRequestMethod())) {
+        exchange.sendResponseHeaders(404, -1);
+        exchange.close();
+        return;
+      }
+      posted.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+      byte[] body = ("{\"data\":["
+          + "{\"id\":200,\"slug\":\"zeta\",\"name\":\"Zeta\",\"summary\":\"z\","
+          + "\"logo\":{\"thumbnailUrl\":\"https://x/z.png\"},\"authors\":[{\"name\":\"bob\"}]},"
+          + "{\"id\":100,\"slug\":\"alpha\",\"name\":\"Alpha\",\"summary\":\"a\","
+          + "\"logo\":{\"url\":\"https://x/a.png\"},\"authors\":[]}]}")
+          .getBytes(StandardCharsets.UTF_8);
       exchange.sendResponseHeaders(200, body.length);
       exchange.getResponseBody().write(body);
       exchange.close();
@@ -113,5 +158,33 @@ class CurseForgeClientTest {
     status = 403;
     assertThrows(ServerException.class,
         () -> new CurseForgeClient(options, new ObjectMapper()).searchModpacks("x"));
+  }
+
+  @Test
+  void modsOfAReleaseAreReadFromItsManifestAndDescribedByName() {
+    options.setCurseForgeApiKey("server-key");
+    var client = new CurseForgeClient(options, new ObjectMapper());
+    var mods = client.listMods("atm9", 11);
+    assertEquals(2, mods.size());
+    assertEquals("Alpha", mods.get(0).name());
+    assertEquals("alpha", mods.get(0).slug());
+    assertEquals("https://x/a.png", mods.get(0).logoUrl());
+    assertEquals("Zeta", mods.get(1).name());
+    assertEquals("https://x/z.png", mods.get(1).logoUrl());
+    assertEquals(java.util.List.of("bob"), mods.get(1).authors());
+    // project ids once each
+    assertEquals("{\"modIds\":[100, 200]}", posted.get());
+    // the second time it is not asked again
+    posted.set(null);
+    assertEquals(2, client.listMods("atm9", 11).size());
+    assertEquals(null, posted.get());
+  }
+
+  @Test
+  void modsRefuseOddInput() {
+    options.setCurseForgeApiKey("server-key");
+    var client = new CurseForgeClient(options, new ObjectMapper());
+    assertThrows(InvalidRequestException.class, () -> client.listMods("a/../b", 11));
+    assertThrows(InvalidRequestException.class, () -> client.listMods("atm9", 0));
   }
 }
