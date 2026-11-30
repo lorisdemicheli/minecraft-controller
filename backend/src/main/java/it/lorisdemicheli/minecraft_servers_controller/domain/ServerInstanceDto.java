@@ -19,6 +19,18 @@ public class ServerInstanceDto {
   private String modrinthProjectId;
   private String curseforgePageUrl;
 
+  // ---- advanced options (optional, null/blank = image default)
+  /** CurseForge file id of the modpack release to install (CF_FILE_ID). Blank = latest. */
+  private String curseforgeFileId;
+  /** Substring that the modpack file name must contain (CF_FILENAME_MATCHER). */
+  private String curseforgeFilenameMatcher;
+  /** Mods (slugs or ids, comma separated) not to install (CF_EXCLUDE_MODS). */
+  private String curseforgeExcludeMods;
+  /** Mods (slugs or ids, comma separated) to install even if excluded (CF_FORCE_INCLUDE_MODS). */
+  private String curseforgeForceIncludeMods;
+  /** Version id or number of the Modrinth modpack (MODRINTH_VERSION). Blank = latest. */
+  private String modrinthVersion;
+
   /** Filled by the server on reads; ignored on create/update. */
   @Schema(accessMode = Schema.AccessMode.READ_ONLY)
   private ServerState state;

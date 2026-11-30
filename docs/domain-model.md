@@ -29,6 +29,10 @@ DTO principale usato per creare, leggere e aggiornare un server.
 | `version` | `String` | — | Versione Minecraft (usata da VANILLA, PLUGIN, MOD). |
 | `modrinthProjectId` | `String` | — | **Obbligatorio** se `type = MODRINTH`. |
 | `curseforgePageUrl` | `String` | — | **Obbligatorio** se `type = CURSEFORGE`. Richiede anche `curseForgeApiKey` configurata. |
+| `curseforgeFileId` | `String` | — | Avanzata, solo `CURSEFORGE`: ID numerico del file (release) da installare → `CF_FILE_ID`. Vuoto = ultima. |
+| `curseforgeFilenameMatcher` | `String` | — | Avanzata, solo `CURSEFORGE`: testo che il nome del file deve contenere → `CF_FILENAME_MATCHER`. |
+| `curseforgeExcludeMods` / `curseforgeForceIncludeMods` | `String` | — | Avanzate, solo `CURSEFORGE`: elenchi separati da virgole di slug/ID → `CF_EXCLUDE_MODS` / `CF_FORCE_INCLUDE_MODS`. |
+| `modrinthVersion` | `String` | — | Avanzata, solo `MODRINTH`: ID o numero di versione → `MODRINTH_VERSION`. Vuoto = ultima. |
 | `state` | `ServerState` | — | **Read-only** (ignorato su create/update, popolato dal server). |
 
 ### `ServerConfig` (record)

@@ -153,6 +153,14 @@ public class MinecraftServerOptions implements InitializingBean {
      * Off by default: the itzg image normally starts as root and switches user itself.
      */
     private boolean runAsNonRoot = false;
+    /**
+     * Runs the Minecraft container with the AppArmor profile {@code Unconfined}. Works around hosts
+     * (e.g. Ubuntu 26.04 with {@code kernel.apparmor_restrict_unprivileged_unconfined=1}) where the
+     * container runtime's profile ends up stacked with "unconfined" and denies signals between the
+     * processes of the same container: {@code gosu} (Go's setuid signals every thread and waits)
+     * then spins at 100% CPU and the server never starts. Needs Kubernetes 1.30+; off by default.
+     */
+    private boolean appArmorUnconfined = false;
   }
 
   @Getter

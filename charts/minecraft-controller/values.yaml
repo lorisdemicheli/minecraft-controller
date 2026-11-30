@@ -136,6 +136,10 @@ servers:
   # -- Run the Minecraft container as storage.uid with every capability dropped. Off by default:
   # the itzg image normally starts as root and switches user by itself.
   runAsNonRoot: false
+  # -- Run the Minecraft container with the AppArmor profile "Unconfined" (Kubernetes 1.30+).
+  # Needed on hosts where the runtime's profile is stacked with "unconfined" (Ubuntu 26.04) and
+  # denies signals inside the container: gosu then spins at 100% CPU and the server never starts.
+  appArmorUnconfined: false
 
 # ------------------------------------------------------------------------------ frontend
 # Web console (Angular SSR / Node, port 4000), served on console.<baseDomain>. The CI publishes the

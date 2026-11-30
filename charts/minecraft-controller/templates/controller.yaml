@@ -120,6 +120,8 @@ spec:
               value: {{ .Values.servers.resources.memoryOverheadMinMb | quote }}
             - name: IT_LORISDEMICHELI_MINECRAFTSERVERS_SERVERSECURITY_RUNASNONROOT
               value: {{ .Values.servers.runAsNonRoot | quote }}
+            - name: IT_LORISDEMICHELI_MINECRAFTSERVERS_SERVERSECURITY_APPARMORUNCONFINED
+              value: {{ .Values.servers.appArmorUnconfined | quote }}
             - name: IT_LORISDEMICHELI_MINECRAFTSERVERS_STORAGE_DATADIR
               value: /data
             - name: IT_LORISDEMICHELI_MINECRAFTSERVERS_STORAGE_CLAIMNAME

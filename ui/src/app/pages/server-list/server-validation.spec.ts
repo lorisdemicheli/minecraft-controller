@@ -1,5 +1,13 @@
 import { ServerInstanceDto } from '../../core/api-client/model/server-instance-dto';
-import { resourcesError, serverNameError, sourceError, versionError } from './server-validation';
+import {
+  NO_ADVANCED,
+  advancedError,
+  advancedToDto,
+  resourcesError,
+  serverNameError,
+  sourceError,
+  versionError,
+} from './server-validation';
 
 describe('server validation', () => {
   it('server names follow the backend rules', () => {
@@ -36,5 +44,26 @@ describe('server validation', () => {
         curseforgePageUrl: 'https://www.curseforge.com/minecraft/modpacks/atm9',
       }),
     ).toBeNull();
+  });
+
+  it('advanced options of the modpack types', () => {
+    const cf = ServerInstanceDto.TypeEnum.Curseforge;
+    const modrinth = ServerInstanceDto.TypeEnum.Modrinth;
+    expect(advancedError(cf, NO_ADVANCED)).toBeNull();
+    expect(advancedError(cf, { ...NO_ADVANCED, curseforgeFileId: '5123456', curseforgeExcludeMods: 'jei, journeymap' })).toBeNull();
+    expect(advancedError(cf, { ...NO_ADVANCED, curseforgeFileId: '12ab' })).not.toBeNull();
+    expect(advancedError(cf, { ...NO_ADVANCED, curseforgeExcludeMods: 'jei;rm -rf /' })).not.toBeNull();
+    expect(advancedError(modrinth, { ...NO_ADVANCED, modrinthVersion: '6.1.0+mc1.21.4' })).toBeNull();
+    expect(advancedError(modrinth, { ...NO_ADVANCED, modrinthVersion: 'bad version!' })).not.toBeNull();
+    // options of another type are not validated (they are not sent either)
+    expect(advancedError(ServerInstanceDto.TypeEnum.Vanilla, { ...NO_ADVANCED, curseforgeFileId: 'x' })).toBeNull();
+  });
+
+  it('only the set options reach the API', () => {
+    const cf = ServerInstanceDto.TypeEnum.Curseforge;
+    const dto = advancedToDto(cf, { ...NO_ADVANCED, curseforgeFileId: ' 5123456 ', curseforgeExcludeMods: '  ' });
+    expect(dto.curseforgeFileId).toBe('5123456');
+    expect(dto.curseforgeExcludeMods).toBeUndefined();
+    expect(advancedToDto(ServerInstanceDto.TypeEnum.Vanilla, { ...NO_ADVANCED, curseforgeFileId: '1' })).toEqual({});
   });
 });

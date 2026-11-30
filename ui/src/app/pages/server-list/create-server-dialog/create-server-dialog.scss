@@ -36,14 +36,6 @@
   &:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 
-.slider {
-  display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--radius);
-  background: var(--surface-2); border: 1px solid var(--border);
-  &__head { display: flex; justify-content: space-between; align-items: baseline;
-    label { font-weight: 700; } output { font-size: 20px; font-weight: 700; } }
-  &__scale { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-3); }
-}
-
 .search { display: flex; gap: 10px; }
 .results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
 .hit {

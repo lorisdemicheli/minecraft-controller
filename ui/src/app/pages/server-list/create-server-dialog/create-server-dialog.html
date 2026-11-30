@@ -129,6 +129,7 @@
                     </li>
                   }
                 </ul>
+                <app-server-advanced [type]="type()" [(value)]="advanced" />
               }
               @case (TypeEnum.Curseforge) {
                 <form class="search" (ngSubmit)="searchCurseforge()">
@@ -152,6 +153,7 @@
                     </li>
                   }
                 </ul>
+                <app-server-advanced [type]="type()" [curseforgePageUrl]="curseforgeSelected()?.websiteUrl" [(value)]="advanced" />
               }
               @default {
                 <div class="field">
@@ -179,6 +181,7 @@
               </div>
               <dl>
                 <div><dt>Sorgente</dt><dd>{{ sourceSummary() }}</dd></div>
+                @for (line of advancedSummary(); track line) { <div><dt>Avanzate</dt><dd>{{ line }}</dd></div> }
                 <div><dt>CPU</dt><dd>{{ formatCpu(cpu()) }}</dd></div>
                 <div><dt>Memoria</dt><dd>{{ formatMemory(memory()) }}</dd></div>
                 <div><dt>EULA</dt><dd>Accettato</dd></div>

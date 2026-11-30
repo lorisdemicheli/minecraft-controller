@@ -21,6 +21,7 @@
     </div>
 
     <div class="head__actions">
+      <button class="btn" type="button" [disabled]="loadingConfig()" (click)="edit()"><mat-icon>tune</mat-icon> Modifica</button>
       <a class="btn" [routerLink]="['/servers', serverName, 'files']"><mat-icon>folder_open</mat-icon> File</a>
       @if (canStart()) {
         <button class="btn btn--primary" type="button" [disabled]="busy()" (click)="start()"><mat-icon>play_arrow</mat-icon> Avvia</button>
@@ -216,4 +217,8 @@
       </div>
     </div>
   </div>
+}
+
+@if (editing(); as config) {
+  <app-edit-server-dialog [server]="config" [running]="!isStopped()" (closed)="editing.set(null)" (saved)="onSaved()" />
 }

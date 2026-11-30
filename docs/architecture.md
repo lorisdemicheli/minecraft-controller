@@ -257,6 +257,7 @@ Tutti i parametri applicativi sono in `MinecraftServerOptions` (prefisso `it.lor
 | `server-resources.memory-request-percent` | `100` | |
 | `server-resources.memory-overhead-percent` / `memory-overhead-min-mb` | `15` / `256` | |
 | `server-security.run-as-non-root` | `false` | |
+| `server-security.app-armor-unconfined` | `false` | Profilo AppArmor `Unconfined` sul container (K8s 1.30+). Evita che `gosu` giri al 100% CPU dove il profilo del runtime è in stacking con `unconfined` (Ubuntu 26.04) |
 | `lifecycle.reconcile-interval` | `1m` | |
 | `lifecycle.orphan-grace-period` | `10m` | |
 

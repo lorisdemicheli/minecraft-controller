@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 import io.kubernetes.client.custom.IntOrString;
 import io.kubernetes.client.custom.Quantity;
+import io.kubernetes.client.openapi.models.V1AppArmorProfile;
 import io.kubernetes.client.openapi.models.V1Capabilities;
 import io.kubernetes.client.openapi.models.V1Container;
 import io.kubernetes.client.openapi.models.V1ContainerPort;
@@ -227,6 +228,10 @@ public class ServerManifestFactory {
         new V1SecurityContext().privileged(false).allowPrivilegeEscalation(false);
     if (options.getServerSecurity().isRunAsNonRoot()) {
       security.capabilities(new V1Capabilities().addDropItem("ALL"));
+    }
+    if (options.getServerSecurity().isAppArmorUnconfined()) {
+      // see ServerPodSecurityOptions#appArmorUnconfined: gosu hangs with the stacked profile
+      security.appArmorProfile(new V1AppArmorProfile().type("Unconfined"));
     }
     return security;
   }

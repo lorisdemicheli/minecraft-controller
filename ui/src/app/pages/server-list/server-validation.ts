@@ -46,6 +46,73 @@ export function resourcesError(cpu: number, memory: number): string | null {
 
 export const CURSEFORGE_PAGE = /^https:\/\/(www\.)?curseforge\.com\/minecraft\/modpacks\/[A-Za-z0-9_-]+\/?$/;
 
+/** The last part of a modpack's CurseForge page address, null if it is not one. */
+export function curseforgeSlug(pageUrl: string | null | undefined): string | null {
+  return /^https:\/\/(www\.)?curseforge\.com\/minecraft\/modpacks\/([A-Za-z0-9_-]+)\/?/.exec(pageUrl ?? '')?.[2] ?? null;
+}
+
+/** Advanced, optional settings of the modpack types (blank = image default). */
+export interface AdvancedOptions {
+  curseforgeFileId: string;
+  curseforgeFilenameMatcher: string;
+  curseforgeExcludeMods: string;
+  curseforgeForceIncludeMods: string;
+  modrinthVersion: string;
+}
+
+export const NO_ADVANCED: AdvancedOptions = {
+  curseforgeFileId: '',
+  curseforgeFilenameMatcher: '',
+  curseforgeExcludeMods: '',
+  curseforgeForceIncludeMods: '',
+  modrinthVersion: '',
+};
+
+const CF_FILE_ID = /^[0-9]{1,12}$/;
+const FILENAME_MATCHER = /^[A-Za-z0-9_.+() -]{1,100}$/;
+const MOD_LIST = /^[A-Za-z0-9_.,\- ]{1,1000}$/;
+const MODRINTH_VERSION = /^[A-Za-z0-9_.+-]{1,100}$/;
+
+/** Mirrors the backend rules of the advanced options; null when everything is fine. */
+export function advancedError(type: ServerInstanceDto.TypeEnum, o: AdvancedOptions): string | null {
+  const bad = (value: string, pattern: RegExp) => value.trim() !== '' && !pattern.test(value.trim());
+  if (type === ServerInstanceDto.TypeEnum.Curseforge) {
+    if (bad(o.curseforgeFileId, CF_FILE_ID)) return 'L\'ID del file CurseForge è un numero';
+    if (bad(o.curseforgeFilenameMatcher, FILENAME_MATCHER)) return 'Filtro nome file: solo lettere, cifre, spazi e . _ - + ( )';
+    if (bad(o.curseforgeExcludeMods, MOD_LIST)) return 'Mod da escludere: elenco separato da virgole di slug o ID';
+    if (bad(o.curseforgeForceIncludeMods, MOD_LIST)) return 'Mod da includere: elenco separato da virgole di slug o ID';
+  }
+  if (type === ServerInstanceDto.TypeEnum.Modrinth && bad(o.modrinthVersion, MODRINTH_VERSION)) {
+    return 'Versione Modrinth: solo lettere, cifre e . _ + -';
+  }
+  return null;
+}
+
+/** The set options only, trimmed, in the shape of the API (blank ones are left out). */
+export function advancedToDto(type: ServerInstanceDto.TypeEnum, o: AdvancedOptions): Partial<ServerInstanceDto> {
+  const set = (value: string) => value.trim() || undefined;
+  if (type === ServerInstanceDto.TypeEnum.Curseforge) {
+    return {
+      curseforgeFileId: set(o.curseforgeFileId),
+      curseforgeFilenameMatcher: set(o.curseforgeFilenameMatcher),
+      curseforgeExcludeMods: set(o.curseforgeExcludeMods),
+      curseforgeForceIncludeMods: set(o.curseforgeForceIncludeMods),
+    };
+  }
+  if (type === ServerInstanceDto.TypeEnum.Modrinth) return { modrinthVersion: set(o.modrinthVersion) };
+  return {};
+}
+
+export function advancedFromDto(dto: ServerInstanceDto): AdvancedOptions {
+  return {
+    curseforgeFileId: dto.curseforgeFileId ?? '',
+    curseforgeFilenameMatcher: dto.curseforgeFilenameMatcher ?? '',
+    curseforgeExcludeMods: dto.curseforgeExcludeMods ?? '',
+    curseforgeForceIncludeMods: dto.curseforgeForceIncludeMods ?? '',
+    modrinthVersion: dto.modrinthVersion ?? '',
+  };
+}
+
 /** Error of the type-specific step, null when the step is complete. */
 export function sourceError(
   type: ServerInstanceDto.TypeEnum,

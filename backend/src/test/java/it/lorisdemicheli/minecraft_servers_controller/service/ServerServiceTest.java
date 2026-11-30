@@ -88,6 +88,41 @@ class ServerServiceTest {
   }
 
   @Test
+  void advancedCurseForgeOptionsAreValidated() {
+    options.setCurseForgeApiKey("key");
+    when(lifecycle.create(any())).thenAnswer(i -> factory.statefulSet(i.getArgument(0)));
+    ServerInstanceDto d = dto();
+    d.setType(SmartServerTypeDto.CURSEFORGE);
+    d.setVersion(null);
+    d.setCurseforgePageUrl("https://www.curseforge.com/minecraft/modpacks/all-the-mods-9");
+
+    d.setCurseforgeFileId("5123456");
+    d.setCurseforgeFilenameMatcher("Server Pack 1.2");
+    d.setCurseforgeExcludeMods("jei, journeymap");
+    assertDoesNotThrow(() -> service.create(d));
+
+    d.setCurseforgeFileId("12ab");
+    assertThrows(InvalidRequestException.class, () -> service.create(d));
+    d.setCurseforgeFileId("  "); // blank = not set
+    assertDoesNotThrow(() -> service.create(d));
+    d.setCurseforgeExcludeMods("jei;rm -rf /");
+    assertThrows(InvalidRequestException.class, () -> service.create(d));
+  }
+
+  @Test
+  void modrinthVersionIsValidated() {
+    ServerInstanceDto d = dto();
+    d.setType(SmartServerTypeDto.MODRINTH);
+    d.setVersion(null);
+    d.setModrinthProjectId("fabulously-optimized");
+    d.setModrinthVersion("bad version!");
+    assertThrows(InvalidRequestException.class, () -> service.create(d));
+    d.setModrinthVersion("6.1.0+mc1.21.4");
+    when(lifecycle.create(any())).thenAnswer(i -> factory.statefulSet(i.getArgument(0)));
+    assertDoesNotThrow(() -> service.create(d));
+  }
+
+  @Test
   void updateKeepsTheNameFromThePath() {
     when(lifecycle.update(any())).thenAnswer(i -> factory.statefulSet(i.getArgument(0)));
     ServerInstanceDto d = dto();
