@@ -46,4 +46,17 @@ public class IntegrationController {
       @PathVariable String slug) {
     return ResponseEntity.ok(curseForge.listFiles(slug));
   }
+
+  /**
+   * Mods of one release of a modpack, by name (logo, authors): what the CurseForge app shows.
+   *
+   * @param slug the last part of the modpack's CurseForge page address
+   * @param fileId the release, as listed by the files endpoint
+   */
+  @GetMapping(path = "/curseforge/modpacks/{slug}/files/{fileId}/mods",
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<List<CurseForgeClient.ModpackMod>> listCurseForgeMods(
+      @PathVariable String slug, @PathVariable long fileId) {
+    return ResponseEntity.ok(curseForge.listMods(slug, fileId));
+  }
 }

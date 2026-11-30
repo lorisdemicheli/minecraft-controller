@@ -59,4 +59,77 @@ describe('ServerAdvanced', () => {
     component.loadFiles();
     http.expectNone(url);
   });
+
+  describe('mod table', () => {
+    const modsUrl = (id: number) => `${url}/${id}/mods`;
+    const releases = [
+      { id: 12, displayName: 'ATM9-0.3.0', releaseType: 'BETA', gameVersions: ['1.20.1'] },
+      { id: 11, displayName: 'ATM9-0.2.0', releaseType: 'RELEASE', gameVersions: ['1.20.1'] },
+    ];
+    const mods = [
+      { id: 100, slug: 'alpha', name: 'Alpha', authors: ['bob'], logoUrl: 'https://x/a.png' },
+      { id: 200, slug: 'zeta', name: 'Zeta', authors: [] },
+    ];
+
+    it('shows the mods of the release that "ultima" will pin, by name, without ids', () => {
+      http.expectOne(url).flush(releases);
+      fixture.detectChanges();
+      http.expectOne(modsUrl(11)).flush(mods); // newest RELEASE, not the beta
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Alpha');
+      expect(text).toContain('Zeta');
+      expect(fixture.nativeElement.querySelector('#adv-cf-exclude')).toBeNull();
+      expect(text).not.toContain('100');
+    });
+
+    it('reloads the mods when another release is chosen', () => {
+      http.expectOne(url).flush(releases);
+      fixture.detectChanges();
+      http.expectOne(modsUrl(11)).flush(mods);
+      component.set('curseforgeFileId', '12');
+      fixture.detectChanges();
+      http.expectOne(modsUrl(12)).flush([mods[0]]);
+      expect(component.mods()?.length).toBe(1);
+    });
+
+    it('removes and restores a mod through the exclude list, keeping what was there', () => {
+      component.set('curseforgeExcludeMods', 'other-mod');
+      http.expectOne(url).flush(releases);
+      fixture.detectChanges();
+      http.expectOne(modsUrl(11)).flush(mods);
+      component.toggle(mods[0]);
+      expect(component.value().curseforgeExcludeMods).toBe('other-mod,alpha');
+      expect(component.isRemoved(mods[0])).toBe(true);
+      expect(component.removedCount()).toBe(1);
+      component.toggle(mods[0]);
+      expect(component.value().curseforgeExcludeMods).toBe('other-mod');
+      // a mod excluded by id (typed earlier) is recognised too
+      component.set('curseforgeExcludeMods', '200');
+      expect(component.isRemoved(mods[1])).toBe(true);
+      component.toggle(mods[1]);
+      expect(component.value().curseforgeExcludeMods).toBe('');
+    });
+
+    it('searches by name and filters the removed ones', () => {
+      http.expectOne(url).flush(releases);
+      fixture.detectChanges();
+      http.expectOne(modsUrl(11)).flush(mods);
+      component.search.set('alp');
+      expect(component.visibleMods().map((m) => m.name)).toEqual(['Alpha']);
+      component.search.set('');
+      component.toggle(mods[1]);
+      component.onlyRemoved.set(true);
+      expect(component.visibleMods().map((m) => m.name)).toEqual(['Zeta']);
+    });
+
+    it('falls back to the typed list when the mods cannot be read', () => {
+      http.expectOne(url).flush(releases);
+      fixture.detectChanges();
+      http.expectOne(modsUrl(11)).flush({ message: 'x' }, { status: 409, statusText: 'Conflict' });
+      fixture.detectChanges();
+      expect(component.modsError()).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('#adv-cf-exclude')).not.toBeNull();
+    });
+  });
 });
