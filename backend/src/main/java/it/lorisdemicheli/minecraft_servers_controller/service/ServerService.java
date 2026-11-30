@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import io.kubernetes.client.openapi.models.V1StatefulSet;
 import it.lorisdemicheli.minecraft_servers_controller.config.MinecraftServerOptions;
 import it.lorisdemicheli.minecraft_servers_controller.domain.ServerInstanceDto;
+import it.lorisdemicheli.minecraft_servers_controller.domain.SmartServerTypeDto;
+import it.lorisdemicheli.minecraft_servers_controller.integration.CurseForgeClient;
 import it.lorisdemicheli.minecraft_servers_controller.exception.ConflictException;
 import it.lorisdemicheli.minecraft_servers_controller.exception.InvalidRequestException;
 import it.lorisdemicheli.minecraft_servers_controller.storage.ServerNames;
@@ -28,12 +30,49 @@ public class ServerService {
   private final ServerManifestFactory factory;
   private final ServerLifecycleManager lifecycle;
   private final MinecraftServerOptions options;
+  private final CurseForgeClient curseForge;
 
   // ---------------------------------------------------------------- CRUD
 
   public ServerInstanceDto create(ServerInstanceDto dto) {
     validate(dto, true);
+    pinCurseForgeRelease(dto, null);
     return toDto(lifecycle.create(dto));
+  }
+
+  /**
+   * A CurseForge server always runs one specific release. Without a file id the newest release is
+   * pinned now (updates keep the release the server already has), so the server never moves to
+   * a newer one on its own: changing release is an explicit edit.
+   */
+  private void pinCurseForgeRelease(ServerInstanceDto dto, ServerInstanceDto current) {
+    if (dto.getType() != SmartServerTypeDto.CURSEFORGE || !isBlank(dto.getCurseforgeFileId())) {
+      return;
+    }
+    if (current != null && current.getType() == SmartServerTypeDto.CURSEFORGE
+        && !isBlank(current.getCurseforgeFileId())
+        && java.util.Objects.equals(current.getCurseforgePageUrl(), dto.getCurseforgePageUrl())) {
+      dto.setCurseforgeFileId(current.getCurseforgeFileId());
+      return;
+    }
+    List<CurseForgeClient.ModpackFile> files =
+        curseForge.listFiles(SmartServerTypeDto.slugOf(dto.getCurseforgePageUrl()));
+    CurseForgeClient.ModpackFile latest = files.stream()
+        .filter(f -> "RELEASE".equals(f.releaseType())).findFirst()
+        .or(() -> files.stream().findFirst())
+        .orElseThrow(() -> new ConflictException(
+            "No release found on CurseForge for " + dto.getCurseforgePageUrl()));
+    dto.setCurseforgeFileId(String.valueOf(latest.id()));
+    log.info("Pinned CurseForge release {} ({}) for server {}", latest.id(), latest.fileName(),
+        dto.getName());
+  }
+
+  private ServerInstanceDto tryRead(String name) {
+    try {
+      return read(name);
+    } catch (RuntimeException e) {
+      return null;
+    }
   }
 
   public ServerInstanceDto read(String name) {
@@ -61,6 +100,7 @@ public class ServerService {
     }
     dto.setName(name);
     validate(dto, false);
+    pinCurseForgeRelease(dto, tryRead(name));
     return toDto(lifecycle.update(dto));
   }
 

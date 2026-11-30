@@ -61,8 +61,15 @@ public enum SmartServerTypeDto {
       } else {
         envs.add(new V1EnvVar().name("CF_API_KEY").value(serverOptions.getCurseForgeApiKey()));
       }
-      envs.add(new V1EnvVar().name("CF_PAGE_URL").value(instance.getCurseforgePageUrl()));
-      addIfSet(envs, "CF_FILE_ID", instance.getCurseforgeFileId());
+      String fileId = instance.getCurseforgeFileId();
+      if (fileId != null && !fileId.isBlank()) {
+        // pinned release: slug + file id is the documented pair, without the page URL (which
+        // would otherwise compete with the file id and may resolve to the latest release)
+        envs.add(new V1EnvVar().name("CF_SLUG").value(slugOf(instance.getCurseforgePageUrl())));
+        envs.add(new V1EnvVar().name("CF_FILE_ID").value(fileId.strip()));
+      } else {
+        envs.add(new V1EnvVar().name("CF_PAGE_URL").value(instance.getCurseforgePageUrl()));
+      }
       addIfSet(envs, "CF_FILENAME_MATCHER", instance.getCurseforgeFilenameMatcher());
       addIfSet(envs, "CF_EXCLUDE_MODS", instance.getCurseforgeExcludeMods());
       addIfSet(envs, "CF_FORCE_INCLUDE_MODS", instance.getCurseforgeForceIncludeMods());
@@ -71,6 +78,15 @@ public enum SmartServerTypeDto {
   };
 
   private final String value;
+
+  /** Last path segment of a CurseForge modpack URL ({@code .../modpacks/<slug>[/]}). */
+  public static String slugOf(String pageUrl) {
+    String url = pageUrl.strip();
+    while (url.endsWith("/")) {
+      url = url.substring(0, url.length() - 1);
+    }
+    return url.substring(url.lastIndexOf('/') + 1);
+  }
 
   private static void addIfSet(List<V1EnvVar> envs, String name, String value) {
     if (value != null && !value.isBlank()) {

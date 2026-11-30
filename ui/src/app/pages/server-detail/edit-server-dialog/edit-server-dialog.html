@@ -38,7 +38,7 @@
       }
       @if (sourceProblem(); as problem) { <span class="field__error">{{ problem }}</span> }
 
-      <app-server-advanced [type]="type()" [curseforgePageUrl]="curseforgePageUrl()" [(value)]="advanced" />
+      <app-server-advanced [type]="type()" [curseforgePageUrl]="curseforgePageUrl()" [latestOption]="false" [(value)]="advanced" />
 
       <div class="slider">
         <div class="slider__head">

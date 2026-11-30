@@ -10,9 +10,9 @@ import { SKIP_ERROR_NOTIFICATION, errorMessage } from '../core/interceptors/erro
 import { AdvancedOptions, advancedError, curseforgeSlug } from '../pages/server-list/server-validation';
 
 /**
- * "Impostazioni avanzate" of the modpack types: the exact release to install (CurseForge file id,
- * Modrinth version) and a few filters. Shown only for the types that have some; used by the
- * creation wizard and by the edit dialog.
+ * Release of the modpack (CurseForge: a list loaded from its page, the id is never typed) and
+ * "Impostazioni avanzate" (filters, Modrinth version). Used by the creation wizard and by the
+ * edit dialog.
  */
 @Component({
   selector: 'app-server-advanced',
@@ -25,39 +25,31 @@ import { AdvancedOptions, advancedError, curseforgeSlug } from '../pages/server-
     .body { display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 16px; }
   `,
   template: `
+    @if (isCurseforge() && slug()) {
+      <div class="field">
+        <label for="cf-release">Versione del modpack</label>
+        <select id="cf-release" class="input" [disabled]="!files() && !value().curseforgeFileId" [ngModel]="value().curseforgeFileId" (ngModelChange)="set('curseforgeFileId', $event)">
+          @if (latestOption()) { <option value="">Ultima disponibile (verrà fissata alla creazione)</option> }
+          @for (file of files() ?? []; track file.id) {
+            <option [value]="'' + file.id">{{ label(file) }}</option>
+          }
+          @if (unlisted()) { <option [value]="value().curseforgeFileId">Versione attuale (non in elenco)</option> }
+        </select>
+        @if (loading()) {
+          <span class="field__hint"><span class="spinner"></span> Carico le versioni…</span>
+        } @else if (filesError(); as message) {
+          <span class="field__error">{{ message }}</span>
+          <div><button class="btn btn--sm" type="button" (click)="loadFiles()">Riprova</button></div>
+        } @else {
+          <span class="field__hint">Il server resta su questa versione finché non la cambi tu da Modifica.</span>
+        }
+      </div>
+    }
     @if (visible()) {
       <details [open]="open()">
         <summary>Impostazioni avanzate</summary>
         <div class="body">
           @if (isCurseforge()) {
-            @if (slug()) {
-              <div class="field">
-                <label for="adv-cf-release">Versione del modpack</label>
-                @if (files(); as list) {
-                  <select id="adv-cf-release" class="input" [ngModel]="value().curseforgeFileId" (ngModelChange)="set('curseforgeFileId', $event)">
-                    <option value="">Ultima disponibile (automatico)</option>
-                    @for (file of list; track file.id) {
-                      <option [value]="'' + file.id">{{ label(file) }}</option>
-                    }
-                    @if (unlisted()) { <option [value]="value().curseforgeFileId">File {{ value().curseforgeFileId }} (non in elenco)</option> }
-                  </select>
-                  <span class="field__hint">L'elenco contiene le ultime {{ list.length }} release. Scegliendone una si compila l'ID qui sotto.</span>
-                } @else {
-                  <div>
-                    <button class="btn btn--sm" type="button" [disabled]="loading()" (click)="loadFiles()">
-                      @if (loading()) { <span class="spinner"></span> Caricamento… } @else { Scegli da un elenco di versioni }
-                    </button>
-                  </div>
-                  @if (filesError(); as message) { <span class="field__error">{{ message }}</span> }
-                }
-              </div>
-            }
-            <div class="field">
-              <label for="adv-cf-file">ID del file (versione precisa)</label>
-              <input id="adv-cf-file" class="input mono" inputmode="numeric" placeholder="vuoto = ultima versione" autocomplete="off"
-                [ngModel]="value().curseforgeFileId" (ngModelChange)="set('curseforgeFileId', $event)" />
-              <span class="field__hint">È il numero in fondo all'indirizzo del file, per esempio …/files/<b>5123456</b>. Imposta <code>CF_FILE_ID</code>.</span>
-            </div>
             <div class="field">
               <label for="adv-cf-match">Filtro sul nome del file</label>
               <input id="adv-cf-match" class="input mono" placeholder="per esempio Server" autocomplete="off"
@@ -99,38 +91,44 @@ export class ServerAdvanced {
   /** Page of the CurseForge modpack: the releases are listed from it. */
   readonly curseforgePageUrl = input<string | null | undefined>(null);
   readonly value = model.required<AdvancedOptions>();
+  /** Offer "ultima disponibile": only when creating (an existing server always has a version). */
+  readonly latestOption = input(true);
 
   readonly isCurseforge = computed(() => this.type() === ServerInstanceDto.TypeEnum.Curseforge);
   readonly isModrinth = computed(() => this.type() === ServerInstanceDto.TypeEnum.Modrinth);
   readonly visible = computed(() => this.isCurseforge() || this.isModrinth());
   readonly error = computed(() => advancedError(this.type(), this.value()));
   /** Open from the start when something is set, so that it is not hidden from who edits it. */
-  readonly open = computed(() => Object.values(this.value()).some((v) => v.trim() !== ''));
+  readonly open = computed(() => {
+    const { curseforgeFileId, ...others } = this.value();
+    return Object.values(others).some((v) => v.trim() !== '');
+  });
 
   readonly slug = computed(() => curseforgeSlug(this.curseforgePageUrl()));
   readonly files = signal<readonly ModpackFile[] | null>(null);
   readonly loading = signal(false);
   readonly filesError = signal<string | null>(null);
-  /** A file id typed by hand (or saved earlier) that is not among the listed releases. */
+  /** The version the server already has, when it is older than the listed releases. */
   readonly unlisted = computed(() => {
     const id = this.value().curseforgeFileId.trim();
     return !!id && !!this.files() && !this.files()!.some((f) => String(f.id) === id);
   });
 
   constructor() {
-    // another modpack: the list of the previous one is not valid any more
+    // another modpack: the list of the previous one is not valid any more, load the new one
     effect(() => {
-      this.slug();
+      const slug = this.slug();
       untracked(() => {
         this.files.set(null);
         this.filesError.set(null);
+        if (slug && this.isCurseforge()) this.loadFiles();
       });
     });
   }
 
   loadFiles() {
     const slug = this.slug();
-    if (!slug || this.loading()) return;
+    if (!slug) return;
     this.loading.set(true);
     this.filesError.set(null);
     const context = new HttpContext().set(SKIP_ERROR_NOTIFICATION, true);

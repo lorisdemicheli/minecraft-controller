@@ -142,6 +142,9 @@ class ServerManifestFactoryTest {
     d.setCurseforgeForceIncludeMods("  ");
     V1StatefulSet pinned = factory.statefulSet(d);
     assertEquals("5123456", env(pinned, "CF_FILE_ID").getValue());
+    assertEquals("all-the-mods-9", env(pinned, "CF_SLUG").getValue());
+    assertTrue(container(pinned).getEnv().stream()
+        .noneMatch(e -> "CF_PAGE_URL".equals(e.getName())));
     assertEquals("Server", env(pinned, "CF_FILENAME_MATCHER").getValue());
     assertEquals("jei", env(pinned, "CF_EXCLUDE_MODS").getValue());
     assertTrue(container(pinned).getEnv().stream()
